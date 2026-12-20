@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#16324a">
+<title>거기 눈 와?</title>
+<style>
+:root{--bg:#eef3f6;--card:#fff;--ink:#152736;--sub:#526878;--line:#d5e0e7;--deep:#16324a;--snow:#1667a8;--snowbg:#dceefb;--star:#b87400}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1a24;--card:#172734;--ink:#e8f0f5;--sub:#a3b6c3;--line:#2b4050;--deep:#0a2234;--snow:#9fd2fa;--snowbg:#1b3d57;--star:#ffc857}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all}
+button,input{font:inherit;color:inherit}
+header{background:var(--deep);color:#fff;padding:20px 16px 18px}
+.in{max-width:680px;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:24px;margin:0;letter-spacing:-.02em}
+#again{border:1px solid #7d9bb0;background:none;color:#fff;border-radius:8px;min-height:44px;padding:0 14px}
+#sum{margin:12px 0 0;font-size:18px;font-weight:700}
+#when{margin:4px 0 0;font-size:14px;color:#c4d5e1}
+main{padding:14px 16px 40px}
+#q{width:100%;min-height:48px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 14px}
+#tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+#tabs button{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--card);border-radius:8px}
+#tabs button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:10px}
+.row h2{font-size:20px;margin:0;flex:1}
+.temp{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.star{width:44px;height:44px;border:0;background:none;font-size:24px;color:var(--star);margin:-6px -8px -6px 0}
+.wx{margin:4px 0 12px;color:var(--sub)}
+.wx b{color:var(--ink)}
+.wx .s{display:inline-block;color:var(--snow);background:var(--snowbg);border-radius:6px;padding:1px 8px;font-weight:700}
+.cams{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}
+.cams a{display:flex;align-items:center;min-height:48px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;line-height:1.3}
+.cams a.live{background:var(--deep);border-color:var(--deep);color:#fff}
+.cams a.wide{grid-column:1/-1}
+.tip{font-size:14px;color:var(--sub);margin:8px 0 0}
+.none{padding:30px 0;text-align:center;color:var(--sub)}
+footer{font-size:14px;color:var(--sub);margin-top:22px}
+footer a{color:inherit}
+:focus-visible{outline:3px solid #4aa3e0;outline-offset:2px}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div class="top"><h1>거기 눈 와?</h1><button id="again" type="button">새로 보기</button></div>
+  <p id="sum" aria-live="polite">날씨를 불러오는 중이에요</p>
+  <p id="when"></p>
+</div></header>
+<main class="in">
+  <input id="q" type="search" placeholder="지역 이름으로 찾기" aria-label="지역 이름으로 찾기">
+  <div id="tabs"></div>
+  <div id="list"></div>
+  <footer>
+    <p>날씨는 계산으로 나온 값이라 실제와 다를 수 있어요. 눈이 오는지는 실시간 영상으로 확인하세요.</p>
+    <p>영상: <a href="https://hrfco.go.kr/sumun/cctvRtmp.do" target="_blank" rel="noopener">한강홍수통제소</a>, <a href="https://its.yeosu.go.kr/traffic/cctv" target="_blank" rel="noopener">여수시 교통정보센터</a>. 날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)</p>
+  </footer>
+</main>
+<script>
+// 지역: [이름, 권역, 위도, 경도, [[다리 이름, 한강홍수통제소 번호], ...]]
+const PLACES = [
+ ["여수","전라",34.760,127.662,[]],
+ ["순천","전라",34.951,127.487,[]],
+ ["광양","전라",34.941,127.696,[]],
+ ["구례","전라",35.203,127.463,[]],
+ ["남원","전라",35.416,127.390,[]],
+ ["무주","전라",36.007,127.661,[]],
+ ["담양","전라",35.321,126.988,[]],
+ ["보성","전라",34.771,127.080,[]],
+ ["고흥","전라",34.611,127.285,[]],
+ ["해남","전라",34.573,126.599,[]],
+ ["완도","전라",34.311,126.755,[]],
+ ["목포","전라",34.812,126.392,[]],
+ ["강릉","강원",37.752,128.876,[["송림교","118056"]]],
+ ["속초","강원",38.207,128.592,[]],
+ ["양양","강원",38.075,128.619,[["양양대교","111079"]]],
+ ["삼척","강원",37.450,129.165,[["상정교","118052"]]],
+ ["태백","강원",37.164,128.986,[]],
+ ["정선","강원",37.381,128.661,[["정선교","116048"],["나전교","111032"],["남평대교","118060"],["송천교","111044"],["제1여량교","111040"],["와평교","118036"],["낙동교","118044"]]],
+ ["평창","강원",37.371,128.390,[["평창교","116052"],["사초교","118072"]]],
+ ["영월","강원",37.184,128.462,[["영월대교","116000"],["주천교","116050"],["옥동교","118032"],["신천교","118064"]]],
+ ["인제","강원",38.070,128.170,[["리빙스턴교","111036"],["현리교","118016"],["왕성동교","111056"]]],
+ ["홍천","강원",37.697,127.889,[["홍천교","116058"],["용선교","111060"]]],
+ ["횡성","강원",37.492,127.985,[["오산교","111048"]]],
+ ["원주","강원",37.342,127.920,[["원주교","118068"],["문막교","116046"]]],
+ ["철원","강원",38.147,127.313,[["장수대교","111052"]]],
+ ["가평","경기",37.831,127.510,[["가평교","116032"],["대보교","118080"]]],
+ ["양평","경기",37.492,127.488,[["양평교","116012"],["흑천교","118004"]]],
+ ["여주","경기",37.298,127.637,[["여주대교","116005"],["흥천대교","116054"],["율극교","111024"],["원부교","116034"]]],
+ ["포천","경기",37.895,127.200,[["포천대교","118084"],["영평교","116042"],["은현교","118008"]]],
+ ["연천","경기",38.096,127.075,[["차탄교","111012"],["임진교","111008"],["사랑교","116001"],["신천교","111000"]]],
+ ["파주","경기",37.760,126.780,[["비룡대교","116003"],["만장교","111002"]]],
+ ["제천","충청",37.133,128.191,[["구곡교","118020"],["부수동교","118024"]]],
+ ["단양","충청",36.985,128.366,[["단양1교","118028"]]],
+ ["충주","충청",36.991,127.926,[["목계교","116004"],["국원대교","111072"]]],
+ ["괴산","충청",36.815,127.787,[["목도교","116040"],["비도교","111075"]]],
+ ["음성","충청",36.940,127.690,[["총천교","111068"]]],
+ ["공주","충청",36.447,127.119,[]],
+ ["부여","충청",36.276,126.910,[]],
+ ["보령","충청",36.333,126.613,[]],
+ ["태안","충청",36.746,126.298,[]],
+ ["통영","경상",34.854,128.433,[]],
+ ["거제","경상",34.881,128.621,[]],
+ ["남해","경상",34.838,127.892,[]],
+ ["하동","경상",35.067,127.751,[]],
+ ["거창","경상",35.687,127.910,[]],
+ ["경주","경상",35.856,129.225,[]],
+ ["안동","경상",36.568,128.730,[]],
+ ["영덕","경상",36.415,129.365,[]],
+ ["울진","경상",36.993,129.400,[]],
+ ["제주시","제주",33.500,126.531,[]],
+ ["서귀포","제주",33.254,126.560,[]]
+].map(p => ({name:p[0], area:p[1], lat:p[2], lon:p[3], cams:p[4]}));
+
+const TABS = ["즐겨찾기","눈 오는 곳","전체","강원","경기","충청","전라","경상","제주"];
+const $ = id => document.getElementById(id);
+let favs = ["여수"], tab = "전체", weather = {}, state = "loading", loadedAt = 0;
+try { const s = JSON.parse(localStorage.getItem("snow-favs")); if (Array.isArray(s)) favs = s; } catch (e) {}
+
+function kind(code, snow) {
+  if (snow > 0 || (code >= 71 && code <= 77) || code === 85 || code === 86) return "눈";
+  if (code === 66 || code === 67 || code === 56 || code === 57) return "어는 비";
+  if (code >= 95) return "천둥번개";
+  if (code >= 51 && code <= 82) return "비";
+  if (code === 45 || code === 48) return "안개";
+  if (code === 3) return "흐림";
+  return code === 2 ? "구름 조금" : "맑음";
+}
+function read(d) {
+  const c = d.current, w = {now:kind(c.weather_code, c.snowfall), temp:Math.round(c.temperature_2m), depth:Math.round((c.snow_depth || 0) * 100), soon:null};
+  const i = d.hourly.snowfall.findIndex((s, n) => s > 0 && d.hourly.time[n] > c.time);
+  if (i >= 0) w.soon = Number(d.hourly.time[i].slice(11, 13));
+  return w;
+}
+async function load() {
+  state = "loading"; $("again").disabled = true; draw();
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const u = "https://api.open-meteo.com/v1/forecast?latitude=" + PLACES.map(p => p.lat).join(",") + "&longitude=" + PLACES.map(p => p.lon).join(",") +
+      "&current=temperature_2m,snowfall,weather_code,snow_depth&hourly=snowfall&forecast_hours=12&timezone=Asia%2FSeoul";
+    const r = await fetch(u, {signal:ctl.signal});
+    if (!r.ok) throw new Error(r.status);
+    const data = await r.json(), next = {};
+    PLACES.forEach((p, i) => next[p.name] = read(data[i]));
+    weather = next; state = "ok"; loadedAt = Date.now();
+  } catch (e) { state = "fail"; }
+  clearTimeout(timer); $("again").disabled = false; draw();
+}
+function wxText(w) {
+  if (!w) return state === "loading" ? "날씨 불러오는 중" : "날씨를 못 불러왔어요";
+  let t = w.now === "눈" ? '<span class="s">지금 눈</span>' : "<b>" + w.now + "</b>";
+  if (w.now !== "눈" && w.soon !== null) t += ', <span class="s">' + w.soon + "시쯤 눈 예보</span>";
+  if (w.depth >= 1) t += ", 쌓인 눈 약 " + w.depth + "cm";
+  return t;
+}
+const link = (href, text, cls) => '<a class="' + cls + '" href="' + href + '" target="_blank" rel="noopener">' + text + "</a>";
+function card(p) {
+  const w = weather[p.name], on = favs.includes(p.name);
+  let cams = p.cams.map(c => link("https://hrfco.go.kr/sumun/cctvPopup.do?Obscd=" + c[1], "▶ " + c[0], "live")).join(""), tip = "";
+  if (p.name === "여수") {
+    cams = link("https://its.yeosu.go.kr/traffic/cctv", "▶ 여수시 CCTV 110여 곳", "live wide");
+    tip = '<p class="tip">열린 목록에서 향일암주차장, 만성리 해수욕장, 오동도입구, 돌산대교입구, 낭만포차 입구 등을 누르세요.</p>';
+  }
+  cams += link("http://m.map.kakao.com/scheme/open?layer=cctv&p=" + p.lat + "," + p.lon, "근처 CCTV (카카오맵 앱 필요)", "wide");
+  return '<section class="card"><div class="row"><h2>' + p.name + '</h2>' + (w ? '<span class="temp">' + w.temp + "°</span>" : "") +
+    '<button type="button" class="star" data-n="' + p.name + '" aria-pressed="' + on + '" aria-label="' + p.name + ' 즐겨찾기">' + (on ? "★" : "☆") + "</button></div>" +
+    '<p class="wx">' + wxText(w) + '</p><div class="cams">' + cams + "</div>" + tip + "</section>";
+}
+function draw() {
+  const has = Object.keys(weather).length, snowing = PLACES.filter(p => weather[p.name] && weather[p.name].now === "눈");
+  if (has) {
+    $("sum").textContent = snowing.length ? "지금 눈: " + snowing.slice(0, 5).map(p => p.name).join(", ") + (snowing.length > 5 ? " 외 " + (snowing.length - 5) + "곳" : "") : "지금 눈 오는 곳이 없어요";
+    $("when").textContent = new Date(loadedAt).toLocaleTimeString("ko-KR", {hour:"numeric", minute:"2-digit"}) + " 날씨" + (state === "fail" ? ". 새로 불러오지 못했어요" : state === "loading" ? ". 새로 불러오는 중" : "");
+  } else {
+    $("sum").textContent = state === "fail" ? "날씨를 못 불러왔어요" : "날씨를 불러오는 중이에요";
+    $("when").textContent = state === "fail" ? "영상은 그대로 볼 수 있어요. 잠시 뒤 '새로 보기'를 눌러 주세요." : "";
+  }
+  $("tabs").innerHTML = TABS.map(t => '<button type="button" data-t="' + t + '" aria-pressed="' + (t === tab) + '">' + t + "</button>").join("");
+  const q = $("q").value.trim();
+  let list = PLACES.filter(p => q ? p.name.includes(q) : tab === "전체" || (tab === "즐겨찾기" ? favs.includes(p.name) : tab === "눈 오는 곳" ? snowing.includes(p) : p.area === tab));
+  list = list.slice().sort((a, b) => favs.includes(b.name) - favs.includes(a.name));
+  const empty = q ? "아직 없는 지역이에요" : tab === "즐겨찾기" ? "별을 누르면 여기에 모여요" : has ? "지금 눈 오는 곳이 없어요" : "날씨를 불러와야 알 수 있어요";
+  $("list").innerHTML = list.length ? list.map(card).join("") : '<p class="none">' + empty + "</p>";
+}
+$("tabs").onclick = e => { const b = e.target.closest("button"); if (b) { tab = b.dataset.t; $("q").value = ""; draw(); } };
+$("list").onclick = e => {
+  const b = e.target.closest(".star"); if (!b) return;
+  const n = b.dataset.n; favs = favs.includes(n) ? favs.filter(x => x !== n) : favs.concat(n);
+  try { localStorage.setItem("snow-favs", JSON.stringify(favs)); } catch (e) {}
+  draw();
+};
+$("q").oninput = draw;
+$("again").onclick = load;
+document.addEventListener("visibilitychange", () => { if (!document.hidden && state !== "loading" && Date.now() - loadedAt > 600000) load(); });
+load();
+</script>
+</body>
+</html>
