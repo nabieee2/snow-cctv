@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#16324a">
 <title>거기 눈 와?</title>
 <style>
-:root{--bg:#eef3f6;--card:#fff;--ink:#152736;--sub:#526878;--line:#d5e0e7;--deep:#16324a;--snow:#1667a8;--snowbg:#dceefb;--star:#b87400}
-@media (prefers-color-scheme:dark){:root{--bg:#0e1a24;--card:#172734;--ink:#e8f0f5;--sub:#a3b6c3;--line:#2b4050;--deep:#0a2234;--snow:#9fd2fa;--snowbg:#1b3d57;--star:#ffc857}}
+:root{--bg:#eef3f6;--card:#fff;--ink:#152736;--sub:#526878;--line:#d5e0e7;--deep:#16324a;--snow:#1667a8;--snowbg:#dceefb}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1a24;--card:#172734;--ink:#e8f0f5;--sub:#a3b6c3;--line:#2b4050;--deep:#0a2234;--snow:#9fd2fa;--snowbg:#1b3d57}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all}
 button,input{font:inherit;color:inherit}
@@ -16,18 +16,22 @@ header{background:var(--deep);color:#fff;padding:20px 16px 18px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 h1{font-size:24px;margin:0;letter-spacing:-.02em}
 #again{border:1px solid #7d9bb0;background:none;color:#fff;border-radius:8px;min-height:44px;padding:0 14px}
-#sum{margin:12px 0 0;font-size:18px;font-weight:700}
+#sum{white-space:pre-line;margin:12px 0 0;font-size:18px;font-weight:700}
 #when{margin:4px 0 0;font-size:14px;color:#c4d5e1}
 main{padding:14px 16px 40px}
 #q{width:100%;min-height:48px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 14px}
-#tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
-#tabs button{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--card);border-radius:8px}
-#tabs button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+#tabs,.bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+#tabs button,.bar button,.pick{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--card);border-radius:8px}
+#tabs button[aria-pressed=true],.bar button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
 .row{display:flex;align-items:center;gap:10px}
 .row h2{font-size:20px;margin:0;flex:1}
 .temp{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
-.star{width:44px;height:44px;border:0;background:none;font-size:24px;color:var(--star);margin:-6px -8px -6px 0}
+.pick[aria-pressed=true]{color:var(--sub)}
+.pick.wide{width:100%;margin-top:10px;font-weight:600}
+.line{justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.line:first-child{border-top:0}
+#q{margin-bottom:12px}
 .wx{margin:4px 0 12px;color:var(--sub)}
 .wx b{color:var(--ink)}
 .wx .s{display:inline-block;color:var(--snow);background:var(--snowbg);border-radius:6px;padding:1px 8px;font-weight:700}
@@ -49,11 +53,11 @@ footer a{color:inherit}
   <p id="when"></p>
 </div></header>
 <main class="in">
-  <input id="q" type="search" placeholder="지역 이름으로 찾기" aria-label="지역 이름으로 찾기">
   <div id="tabs"></div>
+  <input id="q" type="search" placeholder="지역 이름으로 찾기" aria-label="지역 이름으로 찾기">
   <div id="list"></div>
   <footer>
-    <p>날씨는 계산으로 나온 값이라 실제와 다를 수 있어요. 눈이 오는지는 실시간 영상으로 확인하세요.</p>
+    <p>날씨는 계산으로 나온 값이라 실제와 다를 수 있어요. 눈이나 비가 오는지는 실시간 영상으로 확인하세요.</p>
     <p>영상: <a href="https://hrfco.go.kr/sumun/cctvRtmp.do" target="_blank" rel="noopener">한강홍수통제소</a>, <a href="https://www.nakdongriver.go.kr/sumun/cctvRtmp.do" target="_blank" rel="noopener">낙동강홍수통제소</a>, <a href="https://www.geumriver.go.kr/html/sumun/river_movie_all.jsp" target="_blank" rel="noopener">금강홍수통제소</a>, <a href="https://www.its.go.kr/map/cctv" target="_blank" rel="noopener">국가교통정보센터</a>, 여수·광양·목포·경주·제천·충주·제주 교통정보센터, 통영시 도시통합운영센터, <a href="https://coast.mof.go.kr/coastScene/coastMediaService.do" target="_blank" rel="noopener">해양수산부 연안포털</a>, <a href="http://cctv.kwater.or.kr/main/main.do" target="_blank" rel="noopener">한국수자원공사</a>. 날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)</p>
   </footer>
 </main>
@@ -188,11 +192,22 @@ const HOST = {
 };
 const camUrl = c => HOST[c[0]] ? HOST[c[0]](c.slice(1)) : "https://hrfco.go.kr/sumun/cctvPopup.do?Obscd=" + c;
 
-const TABS = ["즐겨찾기","눈 소식","전체","강원","경기","충청","전라","경상","제주"];
+const AREAS = ["강원","경기","충청","전라","경상","제주"];
 const $ = id => document.getElementById(id);
-let favs = ["여수"], tab = "전체", weather = {}, state = "loading", loadedAt = 0;
-try { const s = JSON.parse(localStorage.getItem("snow-favs")); if (Array.isArray(s)) favs = s; } catch (e) {}
+const saved = (key, ok, other) => { try { const s = JSON.parse(localStorage.getItem(key)); return ok(s) ? s : other; } catch (e) { return other; } };
+const save = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} };
+let favs = saved("snow-favs", Array.isArray, ["여수","순창","속초","통영"]);
+let home = saved("snow-home", s => s && Number.isFinite(s.lat) && Number.isFinite(s.lon), null);
+let tab = "전체", area = "전라", weather = {}, state = "loading", loadedAt = 0, turn = 0, homeMsg = "";
 
+const km = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 111 * Math.cos(a.lat * Math.PI / 180));
+// 내가 고른 지역. 동네는 가장 가까운 지역의 영상을 빌려 쓴다
+function mine() {
+  const list = favs.map(n => PLACES.find(p => p.name === n)).filter(Boolean);
+  if (!home) return list;
+  const near = PLACES.slice().sort((a, b) => km(home, a) - km(home, b))[0];
+  return [{name:"동네", lat:home.lat, lon:home.lon, near:near}].concat(list);
+}
 function kind(code, snow) {
   if (snow > 0 || (code >= 71 && code <= 77) || code === 85 || code === 86) return "눈";
   if (code === 66 || code === 67 || code === 56 || code === 57) return "어는 비";
@@ -203,69 +218,97 @@ function kind(code, snow) {
   return code === 2 ? "구름 조금" : "맑음";
 }
 function read(d) {
-  const c = d.current, w = {now:kind(c.weather_code, c.snowfall), temp:Math.round(c.temperature_2m), soon:null, past:false};
-  const i = d.hourly.snowfall.findIndex((s, n) => s > 0 && d.hourly.time[n] > c.time);
-  if (i >= 0) w.soon = Number(d.hourly.time[i].slice(11, 13));
-  w.past = d.hourly.snowfall.reduce((sum, s, n) => d.hourly.time[n] <= c.time ? sum + s : sum, 0) >= 0.3;
+  const c = d.current, h = d.hourly, w = {now:kind(c.weather_code, c.snowfall), temp:Math.round(c.temperature_2m)};
+  const first = test => { const i = h.time.findIndex((t, n) => t > c.time && test(n)); return i < 0 ? "" : (h.time[i].slice(0, 10) > c.time.slice(0, 10) ? "내일 " : "") + Number(h.time[i].slice(11, 13)) + "시쯤"; };
+  w.wet = ["비","어는 비","천둥번개"].includes(w.now);
+  w.snow = w.now === "눈" ? "" : first(n => h.snowfall[n] > 0);
+  w.rain = w.wet ? "" : first(n => h.precipitation[n] > 0 && !(h.snowfall[n] > 0));
+  w.past = w.now !== "눈" && h.snowfall.reduce((sum, s, n) => h.time[n] <= c.time ? sum + s : sum, 0) >= 0.3;
   return w;
 }
 async function load() {
+  const my = ++turn, list = mine();
+  if (!list.length) { state = "ok"; weather = {}; draw(); return; }
   state = "loading"; $("again").disabled = true; draw();
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
+  let next = null;
   try {
-    const u = "https://api.open-meteo.com/v1/forecast?latitude=" + PLACES.map(p => p.lat).join(",") + "&longitude=" + PLACES.map(p => p.lon).join(",") +
-      "&current=temperature_2m,snowfall,weather_code&hourly=snowfall&past_hours=24&forecast_hours=12&timezone=Asia%2FSeoul";
+    const u = "https://api.open-meteo.com/v1/forecast?latitude=" + list.map(p => p.lat).join(",") + "&longitude=" + list.map(p => p.lon).join(",") +
+      "&current=temperature_2m,snowfall,weather_code&hourly=snowfall,precipitation&past_hours=24&forecast_hours=12&timezone=Asia%2FSeoul";
     const r = await fetch(u, {signal:ctl.signal});
     if (!r.ok) throw new Error(r.status);
-    const data = await r.json(), next = {};
-    PLACES.forEach((p, i) => next[p.name] = read(data[i]));
-    weather = next; state = "ok"; loadedAt = Date.now();
-  } catch (e) { state = "fail"; }
-  clearTimeout(timer); $("again").disabled = false; draw();
+    const data = [].concat(await r.json()), got = {};
+    list.forEach((p, i) => got[p.name] = read(data[i]));
+    next = got;
+  } catch (e) {}
+  clearTimeout(timer);
+  if (my !== turn) return;
+  if (next) { weather = next; state = "ok"; loadedAt = Date.now(); } else state = "fail";
+  $("again").disabled = false; draw();
 }
-// 눈을 볼 가능성이 큰 순서: 지금 오는 곳 3, 하루 사이 온 곳 2, 곧 올 곳 1
-const snowLevel = p => { const w = weather[p.name]; return !w ? 0 : w.now === "눈" ? 3 : w.past ? 2 : w.soon !== null ? 1 : 0; };
+// 먼저 보여 줄 순서: 지금 눈 4, 지금 비 3, 하루 사이 눈 2, 곧 눈이나 비 1
+const level = p => { const w = weather[p.name]; return !w ? 0 : w.now === "눈" ? 4 : w.wet ? 3 : w.past ? 2 : w.snow || w.rain ? 1 : 0; };
+const mark = s => '<span class="s">' + s + "</span>";
 function wxText(w) {
   if (!w) return state === "loading" ? "날씨 불러오는 중" : "날씨를 못 불러왔어요";
-  let t = w.now === "눈" ? '<span class="s">지금 눈 올 듯</span>' : "<b>" + w.now + "</b>";
-  if (w.now !== "눈" && w.past) t += ', <span class="s">하루 사이 눈 온 듯</span>';
-  if (w.now !== "눈" && w.soon !== null) t += ', <span class="s">' + w.soon + "시쯤 눈 예보</span>";
- return t;
+  return [w.now === "눈" ? mark("지금 눈 올 듯") : w.wet ? mark("지금 " + (w.now === "천둥번개" ? "천둥번개 칠 듯" : w.now + " 올 듯")) : "<b>" + w.now + "</b>",
+    w.past && mark("하루 사이 눈 온 듯"), w.snow && mark(w.snow + " 눈 예보"), w.rain && mark(w.rain + " 비 예보")].filter(Boolean).join(" ");
 }
 const link = (href, text, cls) => '<a class="' + cls + '" href="' + href + '" target="_blank" rel="noopener">' + text + "</a>";
 function card(p) {
-  const w = weather[p.name], on = favs.includes(p.name);
-  const city = CITY[p.name];
-  const more = city && city[3];
-  const cams = (city ? link(city[0], "▶ " + city[1], "live wide") : "") + (more ? link(more[0], more[1], "wide") : "") + p.cams.map(c => link(camUrl(c[1]), "▶ " + c[0], "live")).join("");
-  const tip = [city && city[2], more && more[2]].filter(Boolean).map(s => '<p class="tip">' + s + "</p>").join("");
-  return '<section class="card"><div class="row"><h2>' + p.name + '</h2>' + (w ? '<span class="temp">' + w.temp + "°</span>" : "") +
-    '<button type="button" class="star" data-n="' + p.name + '" aria-pressed="' + on + '" aria-label="' + p.name + ' 즐겨찾기">' + (on ? "★" : "☆") + "</button></div>" +
+  const w = weather[p.name], v = p.near || p, city = CITY[v.name], more = city && city[3];
+  const cams = (city ? link(city[0], "▶ " + city[1], "live wide") : "") + (more ? link(more[0], more[1], "wide") : "") + v.cams.map(c => link(camUrl(c[1]), "▶ " + c[0], "live")).join("");
+  const tip = [p.near && "영상은 가장 가까운 " + v.name + " 것이에요. 동네에서 " + Math.max(1, Math.round(km(p, v))) + "km쯤 떨어져 있어요.", city && city[2], more && more[2]].filter(Boolean).map(s => '<p class="tip">' + s + "</p>").join("");
+  return '<section class="card"><div class="row"><h2>' + p.name + "</h2>" + (w ? '<span class="temp">' + w.temp + "°</span>" : "") + "</div>" +
     '<p class="wx">' + wxText(w) + '</p><div class="cams">' + cams + "</div>" + tip + "</section>";
 }
+function picker() {
+  const q = $("q").value.trim(), list = PLACES.filter(p => q ? p.name.includes(q) : p.area === area);
+  return '<section class="card"><div class="row"><h2>동네</h2>' + (home ? '<button type="button" class="pick" data-home="off" aria-pressed="true">빼기</button>' : "") + "</div>" +
+    '<p class="tip">' + (homeMsg || (home ? "동네를 넣었어요. 이사하거나 다른 곳을 동네로 하려면 다시 눌러 주세요." : "지금 있는 곳을 동네로 넣으면 여기 눈·비도 알려 줘요.")) + "</p>" +
+    '<button type="button" class="pick wide" data-home="on">지금 있는 곳을 동네로</button>' +
+    '<p class="tip">위치는 이 폰에만 저장해요. 날씨를 물어볼 때만 1km쯤으로 어림해서 Open-Meteo에 보내요.</p></section>' +
+    (q ? "" : '<div class="bar">' + AREAS.map(a => '<button type="button" data-a="' + a + '" aria-pressed="' + (a === area) + '">' + a + "</button>").join("") + "</div>") +
+    (list.length ? '<section class="card">' + list.map(p => { const on = favs.includes(p.name); return '<div class="row line"><span>' + p.name + '</span><button type="button" class="pick" data-n="' + p.name + '" aria-pressed="' + on + '" aria-label="' + p.name + (on ? " 빼기" : " 넣기") + '">' + (on ? "빼기" : "넣기") + "</button></div>"; }).join("") + "</section>" : '<p class="none">아직 없는 지역이에요</p>');
+}
 function draw() {
-  const has = Object.keys(weather).length, snowing = PLACES.filter(p => snowLevel(p) === 3), fallen = PLACES.filter(p => snowLevel(p) === 2);
-  const names = l => l.slice(0, 5).map(p => p.name).join(", ") + (l.length > 5 ? " 외 " + (l.length - 5) + "곳" : "");
-  if (has) {
-    $("sum").textContent = [snowing.length && "지금 눈 올 듯: " + names(snowing), fallen.length && "하루 사이 눈 온 듯: " + names(fallen)].filter(Boolean).join(" / ") || "지금 눈 소식이 없어요";
+  const my = mine(), has = my.some(p => weather[p.name]), pick = tab === "고르기";
+  if (!my.length) { $("sum").textContent = "볼 지역을 골라 주세요"; $("when").textContent = ""; }
+  else if (has) {
+    const line = (head, test, word) => { const l = my.filter(p => weather[p.name] && test(weather[p.name])); return l.length && head + l.map(p => p.name + (word ? " " + word(weather[p.name]) : "")).join(", "); };
+    $("sum").textContent = [line("지금 눈 올 듯: ", w => w.now === "눈"), line("지금 비 올 듯: ", w => w.wet), line("하루 사이 눈 온 듯: ", w => w.past), line("눈 예보: ", w => w.snow, w => w.snow), line("비 예보: ", w => w.rain, w => w.rain)].filter(Boolean).join("\n") || "내 지역에 눈·비 소식이 없어요";
     $("when").textContent = new Date(loadedAt).toLocaleTimeString("ko-KR", {hour:"numeric", minute:"2-digit"}) + " 날씨" + (state === "fail" ? ". 새로 불러오지 못했어요" : state === "loading" ? ". 새로 불러오는 중" : "");
   } else {
     $("sum").textContent = state === "fail" ? "날씨를 못 불러왔어요" : "날씨를 불러오는 중이에요";
     $("when").textContent = state === "fail" ? "영상은 그대로 볼 수 있어요. 잠시 뒤 '새로 보기'를 눌러 주세요." : "";
   }
-  $("tabs").innerHTML = TABS.map(t => '<button type="button" data-t="' + t + '" aria-pressed="' + (t === tab) + '">' + t + "</button>").join("");
-  const q = $("q").value.trim();
-  let list = PLACES.filter(p => q ? p.name.includes(q) : tab === "전체" || (tab === "즐겨찾기" ? favs.includes(p.name) : tab === "눈 소식" ? snowLevel(p) > 0 : p.area === tab));
-  const rank = p => snowLevel(p) * 2 + (favs.includes(p.name) ? 1 : 0);
-  list = list.slice().sort((a, b) => rank(b) - rank(a));
-  const empty = q ? "아직 없는 지역이에요" : tab === "즐겨찾기" ? "별을 누르면 여기에 모여요" : has ? "지금 눈 소식이 없어요" : "날씨를 불러와야 알 수 있어요";
+  $("tabs").innerHTML = [["소식","눈·비 소식"],["전체","전체"]].concat(my.map(p => [p.name, p.name]), [["고르기","+ 지역 고르기"]]).map(t => '<button type="button" data-t="' + t[0] + '" aria-pressed="' + (t[0] === tab) + '">' + t[1] + "</button>").join("");
+  $("q").hidden = !pick;
+  if (pick) { $("list").innerHTML = picker(); return; }
+  const list = my.filter(p => tab === "전체" || (tab === "소식" ? level(p) > 0 : p.name === tab)).sort((a, b) => level(b) - level(a));
+  const empty = !my.length ? "'+ 지역 고르기'를 눌러 볼 곳을 넣어 주세요" : has ? "내 지역에 눈·비 소식이 없어요" : "날씨를 불러와야 알 수 있어요";
   $("list").innerHTML = list.length ? list.map(card).join("") : '<p class="none">' + empty + "</p>";
 }
-$("tabs").onclick = e => { const b = e.target.closest("button"); if (b) { tab = b.dataset.t; $("q").value = ""; draw(); } };
+function setHome() {
+  const fail = () => { homeMsg = "위치를 알 수 없었어요. 폰의 위치 허용을 켜거나, 아래에서 사는 곳을 골라 넣어 주세요."; draw(); };
+  if (!navigator.geolocation) return fail();
+  homeMsg = "위치를 찾는 중이에요"; draw();
+  navigator.geolocation.getCurrentPosition(g => {
+    home = {lat:Math.round(g.coords.latitude * 100) / 100, lon:Math.round(g.coords.longitude * 100) / 100};
+    save("snow-home", home); homeMsg = ""; load();
+  }, fail, {timeout:15000, maximumAge:600000});
+}
+$("tabs").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  tab = b.dataset.t; $("q").value = ""; homeMsg = ""; draw();
+  if (tab !== "고르기" && state !== "loading" && mine().some(p => !weather[p.name])) load();
+};
 $("list").onclick = e => {
-  const b = e.target.closest(".star"); if (!b) return;
-  const n = b.dataset.n; favs = favs.includes(n) ? favs.filter(x => x !== n) : favs.concat(n);
-  try { localStorage.setItem("snow-favs", JSON.stringify(favs)); } catch (e) {}
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.a) area = b.dataset.a;
+  else if (b.dataset.home === "on") return setHome();
+  else if (b.dataset.home === "off") { home = null; homeMsg = ""; try { localStorage.removeItem("snow-home"); } catch (e) {} }
+  else if (b.dataset.n) { const n = b.dataset.n; favs = favs.includes(n) ? favs.filter(x => x !== n) : favs.concat(n); save("snow-favs", favs); }
   draw();
 };
 $("q").oninput = draw;
