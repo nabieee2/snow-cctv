@@ -54,7 +54,7 @@ footer a{color:inherit}
   <div id="list"></div>
   <footer>
     <p>날씨는 계산으로 나온 값이라 실제와 다를 수 있어요. 눈이 오는지는 실시간 영상으로 확인하세요.</p>
-    <p>영상: <a href="https://hrfco.go.kr/sumun/cctvRtmp.do" target="_blank" rel="noopener">한강홍수통제소</a>, <a href="https://www.nakdongriver.go.kr/sumun/cctvRtmp.do" target="_blank" rel="noopener">낙동강홍수통제소</a>, <a href="https://www.geumriver.go.kr/html/sumun/river_movie_all.jsp" target="_blank" rel="noopener">금강홍수통제소</a>, 여수·광양·목포·경주·제천·충주·제주 교통정보센터. 날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)</p>
+    <p>영상: <a href="https://hrfco.go.kr/sumun/cctvRtmp.do" target="_blank" rel="noopener">한강홍수통제소</a>, <a href="https://www.nakdongriver.go.kr/sumun/cctvRtmp.do" target="_blank" rel="noopener">낙동강홍수통제소</a>, <a href="https://www.geumriver.go.kr/html/sumun/river_movie_all.jsp" target="_blank" rel="noopener">금강홍수통제소</a>, <a href="https://www.its.go.kr/map/cctv" target="_blank" rel="noopener">국가교통정보센터</a>, 여수·광양·목포·경주·제천·충주·제주 교통정보센터, 통영시 도시통합운영센터, <a href="https://coast.mof.go.kr/coastScene/coastMediaService.do" target="_blank" rel="noopener">해양수산부 연안포털</a>. 날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)</p>
   </footer>
 </main>
 <script>
@@ -68,6 +68,7 @@ const PLACES = [
  ["장수","전라",35.647,127.521,"운곡교 g3001605/152008, 장계시장교 g3001610/152074"],
  ["남원","전라",35.416,127.390,""],
  ["구례","전라",35.203,127.463,""],
+ ["순창","전라",35.374,127.137,""],
  ["순천","전라",34.951,127.487,""],
  ["담양","전라",35.321,126.988,""],
  ["해남","전라",34.573,126.599,""],
@@ -151,8 +152,10 @@ const PLACES = [
  ["서귀포","제주",33.254,126.560,""]
 ].map(p => ({name:p[0], area:p[1], lat:p[2], lon:p[3], cams:p[4] ? p[4].split(", ").map(s => { const i = s.lastIndexOf(" "); return [s.slice(0, i), s.slice(i + 1)]; }) : []}));
 
-// 시가 직접 운영하는 CCTV 목록: [주소, 버튼 이름, 도움말]
+// 기관 CCTV 목록: [주소, 버튼 이름, 도움말, 덧붙일 곳(주소, 버튼 이름, 도움말)]
 const JEJU = ["https://www.jejuits.go.kr/jido/mainView.do?DEVICE_KIND=CCTV", "제주 CCTV 280여 곳"];
+// 국가교통정보센터 국도 CCTV. 지역으로 바로 여는 주소가 없어 검색할 이름을 알려 준다
+const road = name => ["https://www.its.go.kr/map/cctv", "국도 CCTV", "열린 화면의 검색칸에 '" + name + "'" + (/[0-9]$/.test(name) || (name.charCodeAt(name.length - 1) - 44032) % 28 ? "을" : "를") + " 넣고 찾으세요. 찾은 줄을 누른 뒤, 지도 위에 뜬 이름을 한 번 더 누르면 영상이 나와요."];
 const CITY = {
  "여수":["https://its.yeosu.go.kr/traffic/cctv", "여수시 CCTV 110여 곳", "열린 목록에서 향일암주차장, 만성리 해수욕장, 오동도입구, 돌산대교입구, 낭만포차 입구 등을 누르세요."],
  "광양":["https://its.gwangyang.go.kr/cctv-info", "광양시 CCTV 55곳", "열린 목록에서 수월정, 옥곡육교 삼거리, 광양읍사무소 앞 사거리 등을 누르세요."],
@@ -162,7 +165,22 @@ const CITY = {
  "충주":["https://its.chungju.go.kr/mobile/SCctv.do", "충주시 CCTV 55곳", "열린 목록에서 수안보휴게소 등을 누르세요. 데이터 요금 안내가 나오면 확인을 누르면 돼요."],
  "한라산":[...JEJU, "날씨는 1100고지 기준이에요. 열린 화면에서 'CCTV 검색'을 누르고 1100고지, 성판악, 어리목입구를 고르세요."],
  "제주시":[...JEJU, "열린 화면에서 'CCTV 검색'을 누르고 애월, 함덕, 조천 등을 찾으세요."],
- "서귀포":[...JEJU, "열린 화면에서 'CCTV 검색'을 누르고 중문입구교차로, 성산일출봉입구삼거리 등을 고르세요."]
+ "서귀포":[...JEJU, "열린 화면에서 'CCTV 검색'을 누르고 중문입구교차로, 성산일출봉입구삼거리 등을 고르세요."],
+ "통영":["https://smartcity.tongyeong.go.kr/smartcity/00070/00077.web?sub=C0104", "통영시 바다 CCTV 20여 곳", "열린 지도에서 오른쪽 아래 −를 몇 번 누르면 카메라 그림이 나와요. 그림을 누르고 '더보기'를 누르세요. 창이 잘리면 지도를 왼쪽으로 미세요."],
+ "속초":[...road("속초 설악동입구"), ["https://coast.mof.go.kr/coastScene/coastMediaService.do", "영랑해변 사진", "영랑해변은 계속 바뀌는 사진이에요. 열린 목록에서 '영랑'을 누르고 조금 내려 보세요."]],
+ "순창":road("순창 백산리"),
+ "남원":road("남원 육모정교차로"),
+ "구례":road("구례 산동교차로"),
+ "순천":road("순천 신대교차로"),
+ "담양":road("담양 담양공고교차로"),
+ "해남":road("해남 해남교차로"),
+ "보성":road("보성 봇재교차로"),
+ "고흥":road("고흥 소록대교입구"),
+ "완도":road("완도 완도대교1"),
+ "하동":road("하동 화개교"),
+ "거제":road("거제 학동 흑진주몽돌해수욕장"),
+ "남해":road("남해 상주해수욕장"),
+ "태안":road("태안 만리포")
 };
 const HOST = {
  n:c => "https://www.nakdongriver.go.kr/sumun/popup/cctvView.do?Obscd=" + c,
@@ -214,12 +232,9 @@ const link = (href, text, cls) => '<a class="' + cls + '" href="' + href + '" ta
 function card(p) {
   const w = weather[p.name], on = favs.includes(p.name);
   const city = CITY[p.name];
-  let cams = (city ? link(city[0], "▶ " + city[1], "live wide") : "") + p.cams.map(c => link(camUrl(c[1]), "▶ " + c[0], "live")).join("");
-  let tip = city && city[2] ? '<p class="tip">' + city[2] + "</p>" : "";
-  if (!cams) {
-    cams = link("http://m.map.kakao.com/scheme/open?layer=cctv&p=" + p.lat + "," + p.lon, "카카오맵에서 찾기", "wide");
-    tip = '<p class="tip">바로 볼 수 있는 공식 영상이 아직 없어요.</p>';
-  }
+  const more = city && city[3];
+  const cams = (city ? link(city[0], "▶ " + city[1], "live wide") : "") + (more ? link(more[0], more[1], "wide") : "") + p.cams.map(c => link(camUrl(c[1]), "▶ " + c[0], "live")).join("");
+  const tip = [city && city[2], more && more[2]].filter(Boolean).map(s => '<p class="tip">' + s + "</p>").join("");
   return '<section class="card"><div class="row"><h2>' + p.name + '</h2>' + (w ? '<span class="temp">' + w.temp + "°</span>" : "") +
     '<button type="button" class="star" data-n="' + p.name + '" aria-pressed="' + on + '" aria-label="' + p.name + ' 즐겨찾기">' + (on ? "★" : "☆") + "</button></div>" +
     '<p class="wx">' + wxText(w) + '</p><div class="cams">' + cams + "</div>" + tip + "</section>";
@@ -236,7 +251,7 @@ function draw() {
   $("tabs").innerHTML = TABS.map(t => '<button type="button" data-t="' + t + '" aria-pressed="' + (t === tab) + '">' + t + "</button>").join("");
   const q = $("q").value.trim();
   let list = PLACES.filter(p => q ? p.name.includes(q) : tab === "전체" || (tab === "즐겨찾기" ? favs.includes(p.name) : tab === "눈 소식" ? snowing.includes(p) : p.area === tab));
-  const rank = p => (favs.includes(p.name) ? 2 : 0) + (p.cams.length || CITY[p.name] ? 1 : 0);
+  const rank = p => favs.includes(p.name) ? 1 : 0;
   list = list.slice().sort((a, b) => rank(b) - rank(a));
   const empty = q ? "아직 없는 지역이에요" : tab === "즐겨찾기" ? "별을 누르면 여기에 모여요" : has ? "지금 눈 소식이 없어요" : "날씨를 불러와야 알 수 있어요";
   $("list").innerHTML = list.length ? list.map(card).join("") : '<p class="none">' + empty + "</p>";
