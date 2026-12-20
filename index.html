@@ -146,6 +146,7 @@ const PLACES = [
  ["통영","경상",34.854,128.433,""],
  ["거제","경상",34.881,128.621,""],
  ["남해","경상",34.838,127.892,""],
+ ["한라산","제주",33.358,126.463,""],
  ["제주시","제주",33.500,126.531,""],
  ["서귀포","제주",33.254,126.560,""]
 ].map(p => ({name:p[0], area:p[1], lat:p[2], lon:p[3], cams:p[4] ? p[4].split(", ").map(s => { const i = s.lastIndexOf(" "); return [s.slice(0, i), s.slice(i + 1)]; }) : []}));
@@ -158,9 +159,10 @@ const CITY = {
  "목포":["https://its.mokpo.go.kr/its/traffic2.view", "목포시 CCTV 9곳", "열린 목록에서 목포대교입구 등을 누르세요."],
  "경주":["https://its.gyeongju.go.kr/cctvinfo.do", "경주시 CCTV 90여 곳", "열린 목록에서 동궁원, 불국사농협주유소삼거리, 오릉네거리, 읍천항 입구 삼거리 등을 누르세요. 새 창이 막히면 허용해 주세요."],
  "제천":["https://its.jecheon.go.kr/traffic/cctv.do", "제천시 CCTV 7곳", ""],
- "충주":["https://its.chungju.go.kr/mobile/SCctv.do", "충주시 CCTV 55곳", "열린 목록에서 수안보휴게소 등을 누르세요."],
- "제주시":[...JEJU, "지도의 카메라 그림을 누르거나 'CCTV 검색'에서 찾으세요."],
- "서귀포":[...JEJU, "'CCTV 검색'에서 서귀포 쪽을 찾으세요."]
+ "충주":["https://its.chungju.go.kr/mobile/SCctv.do", "충주시 CCTV 55곳", "열린 목록에서 수안보휴게소 등을 누르세요. 데이터 요금 안내가 나오면 확인을 누르면 돼요."],
+ "한라산":[...JEJU, "날씨는 1100고지 기준이에요. 열린 화면에서 'CCTV 검색'을 누르고 1100고지, 성판악, 어리목입구를 고르세요."],
+ "제주시":[...JEJU, "열린 화면에서 'CCTV 검색'을 누르고 애월, 함덕, 조천 등을 찾으세요."],
+ "서귀포":[...JEJU, "열린 화면에서 'CCTV 검색'을 누르고 중문입구교차로, 성산일출봉입구삼거리 등을 고르세요."]
 };
 const HOST = {
  n:c => "https://www.nakdongriver.go.kr/sumun/popup/cctvView.do?Obscd=" + c,
@@ -168,7 +170,7 @@ const HOST = {
 };
 const camUrl = c => HOST[c[0]] ? HOST[c[0]](c.slice(1)) : "https://hrfco.go.kr/sumun/cctvPopup.do?Obscd=" + c;
 
-const TABS = ["즐겨찾기","눈 오는 곳","전체","강원","경기","충청","전라","경상","제주"];
+const TABS = ["즐겨찾기","눈 소식","전체","강원","경기","충청","전라","경상","제주"];
 const $ = id => document.getElementById(id);
 let favs = ["여수"], tab = "전체", weather = {}, state = "loading", loadedAt = 0;
 try { const s = JSON.parse(localStorage.getItem("snow-favs")); if (Array.isArray(s)) favs = s; } catch (e) {}
@@ -183,7 +185,7 @@ function kind(code, snow) {
   return code === 2 ? "구름 조금" : "맑음";
 }
 function read(d) {
-  const c = d.current, w = {now:kind(c.weather_code, c.snowfall), temp:Math.round(c.temperature_2m), depth:Math.round((c.snow_depth || 0) * 100), soon:null};
+  const c = d.current, w = {now:kind(c.weather_code, c.snowfall), temp:Math.round(c.temperature_2m), soon:null};
   const i = d.hourly.snowfall.findIndex((s, n) => s > 0 && d.hourly.time[n] > c.time);
   if (i >= 0) w.soon = Number(d.hourly.time[i].slice(11, 13));
   return w;
@@ -193,7 +195,7 @@ async function load() {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
   try {
     const u = "https://api.open-meteo.com/v1/forecast?latitude=" + PLACES.map(p => p.lat).join(",") + "&longitude=" + PLACES.map(p => p.lon).join(",") +
-      "&current=temperature_2m,snowfall,weather_code,snow_depth&hourly=snowfall&forecast_hours=12&timezone=Asia%2FSeoul";
+      "&current=temperature_2m,snowfall,weather_code&hourly=snowfall&forecast_hours=12&timezone=Asia%2FSeoul";
     const r = await fetch(u, {signal:ctl.signal});
     if (!r.ok) throw new Error(r.status);
     const data = await r.json(), next = {};
@@ -204,10 +206,9 @@ async function load() {
 }
 function wxText(w) {
   if (!w) return state === "loading" ? "날씨 불러오는 중" : "날씨를 못 불러왔어요";
-  let t = w.now === "눈" ? '<span class="s">지금 눈</span>' : "<b>" + w.now + "</b>";
+  let t = w.now === "눈" ? '<span class="s">지금 눈 올 듯</span>' : "<b>" + w.now + "</b>";
   if (w.now !== "눈" && w.soon !== null) t += ', <span class="s">' + w.soon + "시쯤 눈 예보</span>";
-  if (w.depth >= 1) t += ", 쌓인 눈 약 " + w.depth + "cm";
-  return t;
+ return t;
 }
 const link = (href, text, cls) => '<a class="' + cls + '" href="' + href + '" target="_blank" rel="noopener">' + text + "</a>";
 function card(p) {
@@ -226,7 +227,7 @@ function card(p) {
 function draw() {
   const has = Object.keys(weather).length, snowing = PLACES.filter(p => weather[p.name] && weather[p.name].now === "눈");
   if (has) {
-    $("sum").textContent = snowing.length ? "지금 눈: " + snowing.slice(0, 5).map(p => p.name).join(", ") + (snowing.length > 5 ? " 외 " + (snowing.length - 5) + "곳" : "") : "지금 눈 오는 곳이 없어요";
+    $("sum").textContent = snowing.length ? "지금 눈 올 듯: " + snowing.slice(0, 5).map(p => p.name).join(", ") + (snowing.length > 5 ? " 외 " + (snowing.length - 5) + "곳" : "") : "지금 눈 소식이 없어요";
     $("when").textContent = new Date(loadedAt).toLocaleTimeString("ko-KR", {hour:"numeric", minute:"2-digit"}) + " 날씨" + (state === "fail" ? ". 새로 불러오지 못했어요" : state === "loading" ? ". 새로 불러오는 중" : "");
   } else {
     $("sum").textContent = state === "fail" ? "날씨를 못 불러왔어요" : "날씨를 불러오는 중이에요";
@@ -234,10 +235,10 @@ function draw() {
   }
   $("tabs").innerHTML = TABS.map(t => '<button type="button" data-t="' + t + '" aria-pressed="' + (t === tab) + '">' + t + "</button>").join("");
   const q = $("q").value.trim();
-  let list = PLACES.filter(p => q ? p.name.includes(q) : tab === "전체" || (tab === "즐겨찾기" ? favs.includes(p.name) : tab === "눈 오는 곳" ? snowing.includes(p) : p.area === tab));
+  let list = PLACES.filter(p => q ? p.name.includes(q) : tab === "전체" || (tab === "즐겨찾기" ? favs.includes(p.name) : tab === "눈 소식" ? snowing.includes(p) : p.area === tab));
   const rank = p => (favs.includes(p.name) ? 2 : 0) + (p.cams.length || CITY[p.name] ? 1 : 0);
   list = list.slice().sort((a, b) => rank(b) - rank(a));
-  const empty = q ? "아직 없는 지역이에요" : tab === "즐겨찾기" ? "별을 누르면 여기에 모여요" : has ? "지금 눈 오는 곳이 없어요" : "날씨를 불러와야 알 수 있어요";
+  const empty = q ? "아직 없는 지역이에요" : tab === "즐겨찾기" ? "별을 누르면 여기에 모여요" : has ? "지금 눈 소식이 없어요" : "날씨를 불러와야 알 수 있어요";
   $("list").innerHTML = list.length ? list.map(card).join("") : '<p class="none">' + empty + "</p>";
 }
 $("tabs").onclick = e => { const b = e.target.closest("button"); if (b) { tab = b.dataset.t; $("q").value = ""; draw(); } };
