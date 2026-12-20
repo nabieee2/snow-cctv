@@ -192,6 +192,16 @@ const TABS = ["즐겨찾기","눈·비 소식","전체","강원","경기","충�
 const $ = id => document.getElementById(id);
 let favs = ["여수","순창","속초","통영"], tab = "전체", weather = {}, state = "loading", loadedAt = 0;
 try { const s = JSON.parse(localStorage.getItem("snow-favs")); if (Array.isArray(s)) favs = s; localStorage.removeItem("snow-home"); } catch (e) {}
+// 영상을 보고 돌아왔을 때 폰이 화면을 새로 열어도 보던 버튼이 그대로 있게
+try { const s = sessionStorage.getItem("snow-tab"); if (TABS.includes(s)) tab = s; } catch (e) {}
+
+// 찾기: 지역 이름(여수시, 순창군)이나 권역(제주도)이 먼저, 없으면 산이나 카메라 이름(만리포)
+const MOUNTAIN = {"속초":"설악산","양양":"설악산","인제":"설악산","남원":"지리산","구례":"지리산","함양":"지리산","산청":"지리산","하동":"지리산"};
+function search(q) {
+  const byName = PLACES.filter(p => p.name.includes(q) || (q.length > 1 && [p.name + "시", p.name + "군", p.area + "도"].some(s => s.includes(q))));
+  if (byName.length || q.length < 2) return byName;
+  return PLACES.filter(p => [MOUNTAIN[p.name] || "", ...p.cams.map(c => c[0]), ...(CITY[p.name] || []).flat()].some(s => !s.startsWith("http") && s.replace(/\s/g, "").includes(q)));
+}
 
 function kind(code, snow) {
   if (snow > 0 || (code >= 71 && code <= 77) || code === 85 || code === 86) return "눈";
@@ -249,26 +259,27 @@ function draw() {
   const has = Object.keys(weather).length;
   const line = (head, test) => { const l = PLACES.filter(test).sort((a, b) => favs.includes(b.name) - favs.includes(a.name)); return l.length && head + l.slice(0, 4).map(p => p.name).join(", ") + (l.length > 4 ? " 외 " + (l.length - 4) + "곳" : ""); };
   if (has) {
-    $("sum").textContent = [line("지금 눈 올 듯: ", p => snowLevel(p) === 3), line("하루 사이 눈 온 듯: ", p => snowLevel(p) === 2), line("지금 비 올 듯: ", p => rainLevel(p) === 2)].filter(Boolean).join("\n") || "지금 눈·비 소식이 없어요";
+    $("sum").textContent = [line("지금 눈 올 듯: ", p => snowLevel(p) === 3), line("하루 사이 눈 온 듯: ", p => snowLevel(p) === 2), line("지금 비 올 듯: ", p => rainLevel(p) === 2)].filter(Boolean).join("\n") || "지금 눈이나 비가 오는 곳은 없어요";
     $("when").textContent = new Date(loadedAt).toLocaleTimeString("ko-KR", {hour:"numeric", minute:"2-digit"}) + " 날씨" + (state === "fail" ? ". 새로 불러오지 못했어요" : state === "loading" ? ". 새로 불러오는 중" : "");
   } else {
     $("sum").textContent = state === "fail" ? "날씨를 못 불러왔어요" : "날씨를 불러오는 중이에요";
     $("when").textContent = state === "fail" ? "영상은 그대로 볼 수 있어요. 잠시 뒤 '새로 보기'를 눌러 주세요." : "";
   }
-  $("tabs").innerHTML = TABS.map(t => '<button type="button" data-t="' + t + '" aria-pressed="' + (t === tab) + '">' + t + "</button>").join("");
-  const q = $("q").value.trim();
-  let list = PLACES.filter(p => q ? p.name.includes(q) : tab === "전체" || (tab === "즐겨찾기" ? favs.includes(p.name) : tab === "눈·비 소식" ? snowLevel(p) + rainLevel(p) > 0 : p.area === tab));
+  const q = $("q").value.replace(/\s/g, "");
+  $("tabs").innerHTML = TABS.map(t => '<button type="button" data-t="' + t + '" aria-pressed="' + (!q && t === tab) + '">' + t + "</button>").join("");
+  let list = q ? search(q) : PLACES.filter(p => tab === "전체" || (tab === "즐겨찾기" ? favs.includes(p.name) : tab === "눈·비 소식" ? snowLevel(p) + rainLevel(p) > 0 : p.area === tab));
   const rank = p => snowLevel(p) * 6 + (favs.includes(p.name) ? 3 : 0) + rainLevel(p);
   list = list.slice().sort((a, b) => rank(b) - rank(a));
   const empty = q ? "아직 없는 지역이에요" : tab === "즐겨찾기" ? "별을 누르면 여기에 모여요" : has ? "눈·비 소식이 없어요" : "날씨를 불러와야 알 수 있어요";
   $("list").innerHTML = list.length ? list.map(card).join("") : '<p class="none">' + empty + "</p>";
 }
-$("tabs").onclick = e => { const b = e.target.closest("button"); if (b) { tab = b.dataset.t; $("q").value = ""; draw(); } };
+$("tabs").onclick = e => { const b = e.target.closest("button"); if (b) { tab = b.dataset.t; $("q").value = ""; try { sessionStorage.setItem("snow-tab", tab); } catch (e) {} draw(); } };
 $("list").onclick = e => {
   const b = e.target.closest(".star"); if (!b) return;
   const n = b.dataset.n; favs = favs.includes(n) ? favs.filter(x => x !== n) : favs.concat(n);
   try { localStorage.setItem("snow-favs", JSON.stringify(favs)); } catch (e) {}
-  draw();
+  // 누른 카드가 다른 자리로 옮겨 가지 않게 별만 바꾼다
+  const on = favs.includes(n); b.textContent = on ? "★" : "☆"; b.setAttribute("aria-pressed", on);
 };
 $("q").oninput = draw;
 $("again").onclick = load;
