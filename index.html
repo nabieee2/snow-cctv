@@ -54,7 +54,7 @@ footer a{color:inherit}
   <div id="list"></div>
   <footer>
     <p>날씨는 계산으로 나온 값이라 실제와 다를 수 있어요. 눈이 오는지는 실시간 영상으로 확인하세요.</p>
-    <p>영상: <a href="https://hrfco.go.kr/sumun/cctvRtmp.do" target="_blank" rel="noopener">한강홍수통제소</a>, <a href="https://www.nakdongriver.go.kr/sumun/cctvRtmp.do" target="_blank" rel="noopener">낙동강홍수통제소</a>, <a href="https://www.geumriver.go.kr/html/sumun/river_movie_all.jsp" target="_blank" rel="noopener">금강홍수통제소</a>, <a href="https://www.its.go.kr/map/cctv" target="_blank" rel="noopener">국가교통정보센터</a>, 여수·광양·목포·경주·제천·충주·제주 교통정보센터, 통영시 도시통합운영센터, <a href="https://coast.mof.go.kr/coastScene/coastMediaService.do" target="_blank" rel="noopener">해양수산부 연안포털</a>. 날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)</p>
+    <p>영상: <a href="https://hrfco.go.kr/sumun/cctvRtmp.do" target="_blank" rel="noopener">한강홍수통제소</a>, <a href="https://www.nakdongriver.go.kr/sumun/cctvRtmp.do" target="_blank" rel="noopener">낙동강홍수통제소</a>, <a href="https://www.geumriver.go.kr/html/sumun/river_movie_all.jsp" target="_blank" rel="noopener">금강홍수통제소</a>, <a href="https://www.its.go.kr/map/cctv" target="_blank" rel="noopener">국가교통정보센터</a>, 여수·광양·목포·경주·제천·충주·제주 교통정보센터, 통영시 도시통합운영센터, <a href="https://coast.mof.go.kr/coastScene/coastMediaService.do" target="_blank" rel="noopener">해양수산부 연안포털</a>, <a href="http://cctv.kwater.or.kr/main/main.do" target="_blank" rel="noopener">한국수자원공사</a>. 날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)</p>
   </footer>
 </main>
 <script>
@@ -168,7 +168,7 @@ const CITY = {
  "서귀포":[...JEJU, "열린 화면에서 'CCTV 검색'을 누르고 중문입구교차로, 성산일출봉입구삼거리 등을 고르세요."],
  "통영":["https://smartcity.tongyeong.go.kr/smartcity/00070/00077.web?sub=C0104", "통영시 바다 CCTV 20여 곳", "열린 지도에서 오른쪽 아래 −를 몇 번 누르면 카메라 그림이 나와요. 그림을 누르고 '더보기'를 누르세요. 창이 잘리면 지도를 왼쪽으로 미세요."],
  "속초":[...road("속초 설악동입구"), ["https://coast.mof.go.kr/coastScene/coastMediaService.do", "영랑해변 사진", "영랑해변은 계속 바뀌는 사진이에요. 열린 목록에서 '영랑'을 누르고 조금 내려 보세요."]],
- "순창":road("순창 백산리"),
+ "순창":["http://cctv.kwater.or.kr/popup/cctvPOPUP.do?url=&mknm=&damcd=4001110&mkid=619&level=0&expiretime=-1&error=", "가까운 섬진강댐 바로 보기", "섬진강댐은 순창읍에서 북쪽으로 19km쯤 떨어진 곳이에요. 영상은 30초 뒤 멈추니, 더 보려면 위쪽 화살표를 누르세요.", ["https://www.its.go.kr/map/cctv", "▶ 순창 국도 CCTV", "순창 국도는 " + road("순창 백산리")[2]]],
  "남원":road("남원 육모정교차로"),
  "구례":road("구례 산동교차로"),
  "순천":road("순천 신대교차로"),
