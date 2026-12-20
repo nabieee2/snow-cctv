@@ -203,9 +203,10 @@ function kind(code, snow) {
   return code === 2 ? "구름 조금" : "맑음";
 }
 function read(d) {
-  const c = d.current, w = {now:kind(c.weather_code, c.snowfall), temp:Math.round(c.temperature_2m), soon:null};
+  const c = d.current, w = {now:kind(c.weather_code, c.snowfall), temp:Math.round(c.temperature_2m), soon:null, past:false};
   const i = d.hourly.snowfall.findIndex((s, n) => s > 0 && d.hourly.time[n] > c.time);
   if (i >= 0) w.soon = Number(d.hourly.time[i].slice(11, 13));
+  w.past = d.hourly.snowfall.reduce((sum, s, n) => d.hourly.time[n] <= c.time ? sum + s : sum, 0) >= 0.3;
   return w;
 }
 async function load() {
@@ -213,7 +214,7 @@ async function load() {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
   try {
     const u = "https://api.open-meteo.com/v1/forecast?latitude=" + PLACES.map(p => p.lat).join(",") + "&longitude=" + PLACES.map(p => p.lon).join(",") +
-      "&current=temperature_2m,snowfall,weather_code&hourly=snowfall&forecast_hours=12&timezone=Asia%2FSeoul";
+      "&current=temperature_2m,snowfall,weather_code&hourly=snowfall&past_hours=24&forecast_hours=12&timezone=Asia%2FSeoul";
     const r = await fetch(u, {signal:ctl.signal});
     if (!r.ok) throw new Error(r.status);
     const data = await r.json(), next = {};
@@ -222,9 +223,12 @@ async function load() {
   } catch (e) { state = "fail"; }
   clearTimeout(timer); $("again").disabled = false; draw();
 }
+// 눈을 볼 가능성이 큰 순서: 지금 오는 곳 3, 하루 사이 온 곳 2, 곧 올 곳 1
+const snowLevel = p => { const w = weather[p.name]; return !w ? 0 : w.now === "눈" ? 3 : w.past ? 2 : w.soon !== null ? 1 : 0; };
 function wxText(w) {
   if (!w) return state === "loading" ? "날씨 불러오는 중" : "날씨를 못 불러왔어요";
   let t = w.now === "눈" ? '<span class="s">지금 눈 올 듯</span>' : "<b>" + w.now + "</b>";
+  if (w.now !== "눈" && w.past) t += ', <span class="s">하루 사이 눈 온 듯</span>';
   if (w.now !== "눈" && w.soon !== null) t += ', <span class="s">' + w.soon + "시쯤 눈 예보</span>";
  return t;
 }
@@ -240,9 +244,10 @@ function card(p) {
     '<p class="wx">' + wxText(w) + '</p><div class="cams">' + cams + "</div>" + tip + "</section>";
 }
 function draw() {
-  const has = Object.keys(weather).length, snowing = PLACES.filter(p => weather[p.name] && weather[p.name].now === "눈");
+  const has = Object.keys(weather).length, snowing = PLACES.filter(p => snowLevel(p) === 3), fallen = PLACES.filter(p => snowLevel(p) === 2);
+  const names = l => l.slice(0, 5).map(p => p.name).join(", ") + (l.length > 5 ? " 외 " + (l.length - 5) + "곳" : "");
   if (has) {
-    $("sum").textContent = snowing.length ? "지금 눈 올 듯: " + snowing.slice(0, 5).map(p => p.name).join(", ") + (snowing.length > 5 ? " 외 " + (snowing.length - 5) + "곳" : "") : "지금 눈 소식이 없어요";
+    $("sum").textContent = [snowing.length && "지금 눈 올 듯: " + names(snowing), fallen.length && "하루 사이 눈 온 듯: " + names(fallen)].filter(Boolean).join(" / ") || "지금 눈 소식이 없어요";
     $("when").textContent = new Date(loadedAt).toLocaleTimeString("ko-KR", {hour:"numeric", minute:"2-digit"}) + " 날씨" + (state === "fail" ? ". 새로 불러오지 못했어요" : state === "loading" ? ". 새로 불러오는 중" : "");
   } else {
     $("sum").textContent = state === "fail" ? "날씨를 못 불러왔어요" : "날씨를 불러오는 중이에요";
@@ -250,8 +255,8 @@ function draw() {
   }
   $("tabs").innerHTML = TABS.map(t => '<button type="button" data-t="' + t + '" aria-pressed="' + (t === tab) + '">' + t + "</button>").join("");
   const q = $("q").value.trim();
-  let list = PLACES.filter(p => q ? p.name.includes(q) : tab === "전체" || (tab === "즐겨찾기" ? favs.includes(p.name) : tab === "눈 소식" ? snowing.includes(p) : p.area === tab));
-  const rank = p => favs.includes(p.name) ? 1 : 0;
+  let list = PLACES.filter(p => q ? p.name.includes(q) : tab === "전체" || (tab === "즐겨찾기" ? favs.includes(p.name) : tab === "눈 소식" ? snowLevel(p) > 0 : p.area === tab));
+  const rank = p => snowLevel(p) * 2 + (favs.includes(p.name) ? 1 : 0);
   list = list.slice().sort((a, b) => rank(b) - rank(a));
   const empty = q ? "아직 없는 지역이에요" : tab === "즐겨찾기" ? "별을 누르면 여기에 모여요" : has ? "지금 눈 소식이 없어요" : "날씨를 불러와야 알 수 있어요";
   $("list").innerHTML = list.length ? list.map(card).join("") : '<p class="none">' + empty + "</p>";
